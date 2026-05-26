@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>HydraFlow</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg-primary: #ffffff;
+    --bg-secondary: #f5f5f4;
+    --bg-tertiary: #ebebea;
+    --text-primary: #1a1a18;
+    --text-secondary: #6b6b68;
+    --border: rgba(0,0,0,0.12);
+    --border-md: rgba(0,0,0,0.2);
+    --radius-md: 8px;
+    --radius-lg: 12px;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+  }
+
+  .app { width: 100%; max-width: 420px; padding: 1.5rem 1.25rem 3rem; }
+
+  .header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.5rem; }
+  .header h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.3px; }
+  .header-sub { font-size: 12px; color: var(--text-secondary); margin-bottom: 2px; display: flex; align-items: center; gap: 5px; }
+  .status-dot { width: 7px; height: 7px; border-radius: 50%; background: #1D9E75; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.35} }
+  .battery { text-align: right; font-size: 13px; color: var(--text-secondary); }
+  .battery strong { color: var(--text-primary); }
+
+  .bottle-section { display: flex; flex-direction: column; align-items: center; margin-bottom: 1.25rem; }
+  .bottle-wrap { position: relative; width: 90px; height: 190px; margin-bottom: 12px; }
+
+  .intake-label { font-size: 30px; font-weight: 600; letter-spacing: -1px; }
+  .intake-sub { font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
+
+  .progress-row { display: flex; align-items: center; gap: 10px; margin-bottom: 1.25rem; }
+  .progress-bar { flex: 1; height: 5px; background: var(--bg-tertiary); border-radius: 3px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 3px; transition: width 0.7s cubic-bezier(0.4,0,0.2,1), background 0.3s; }
+  .progress-pct { font-size: 13px; font-weight: 500; color: var(--text-secondary); min-width: 36px; text-align: right; }
+
+  .drink-btn {
+    width: 100%; padding: 13px; border-radius: var(--radius-lg); border: none;
+    font-size: 15px; font-weight: 600; cursor: pointer; margin-bottom: 1.25rem;
+    transition: transform 0.1s, filter 0.15s; color: white; letter-spacing: -0.2px;
+  }
+  .drink-btn:active { transform: scale(0.98); filter: brightness(0.9); }
+
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 1.25rem; }
+  .card { background: var(--bg-secondary); border-radius: var(--radius-md); padding: 11px 13px; }
+  .card-label { font-size: 11px; color: var(--text-secondary); margin-bottom: 3px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .card-value { font-size: 18px; font-weight: 600; }
+  .card-unit { font-size: 11px; color: var(--text-secondary); font-weight: 400; }
+
+  .section-title { font-size: 11px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 10px; }
+
+  .led-section { margin-bottom: 1.25rem; }
+  .led-colors { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .led-color-btn {
+    width: 30px; height: 30px; border-radius: 50%; border: 3px solid transparent;
+    cursor: pointer; transition: transform 0.15s, border-color 0.15s; outline: none;
+  }
+  .led-color-btn.active { border-color: #1a1a18; transform: scale(1.15); }
+
+  .interval-row { display: flex; align-items: center; gap: 10px; }
+  .interval-row label { font-size: 12px; color: var(--text-secondary); min-width: 55px; }
+  .interval-row input[type=range] {
+    flex: 1; -webkit-appearance: none; height: 4px; border-radius: 2px;
+    background: var(--bg-tertiary); outline: none; cursor: pointer;
+  }
+  .interval-row input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%;
+    background: var(--text-primary); cursor: pointer;
+  }
+  .interval-val { font-size: 12px; font-weight: 600; min-width: 46px; text-align: right; }
+
+  .reminder-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 12px; font-weight: 500; padding: 5px 11px;
+    border-radius: 20px; margin-top: 10px;
+  }
+
+  .log-section { margin-bottom: 1.25rem; }
+  .log-list { display: flex; flex-direction: column; gap: 5px; }
+  .log-item {
+    display: flex; align-items: center; gap: 10px; padding: 8px 10px;
+    background: var(--bg-secondary); border-radius: var(--radius-md);
+  }
+  .log-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .log-time { font-size: 12px; color: var(--text-secondary); min-width: 38px; }
+  .log-amount { font-size: 13px; font-weight: 600; flex: 1; }
+  .log-total { font-size: 12px; color: var(--text-secondary); }
+
+  .profile-section { margin-bottom: 1rem; }
+  .profile-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .profile-item { background: var(--bg-secondary); border-radius: var(--radius-md); padding: 10px 12px; }
+  .profile-label { font-size: 11px; color: var(--text-secondary); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .profile-select {
+    width: 100%; background: transparent; border: none; font-size: 13px;
+    font-weight: 500; color: var(--text-primary); cursor: pointer; outline: none;
+    font-family: inherit; -webkit-appearance: none;
+  }
+
+  .glow-ring {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    width: 60px; height: 60px; border-radius: 50%; opacity: 0;
+    transition: opacity 0.4s; pointer-events: none;
+  }
+  .glow-ring.active { opacity: 0.25; animation: glow-pulse 1.5s ease-in-out infinite; }
+  @keyframes glow-pulse { 0%,100%{transform:translate(-50%,-50%) scale(1)} 50%{transform:translate(-50%,-50%) scale(1.25)} }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="header">
+    <div>
+      <div class="header-sub">
+        <span class="status-dot"></span> Bottle connected
+      </div>
+      <h1>HydraFlow</h1>
+    </div>
+    <div class="battery">
+      <div style="font-size:11px;text-transform:uppercase;letter-spacing:.05em;margin-bottom:2px">Battery</div>
+      <strong>87%</strong>
+    </div>
+  </div>
+
+  <div class="bottle-section">
+    <div class="bottle-wrap">
+      <div class="glow-ring" id="glowRing"></div>
+      <svg width="90" height="190" viewBox="0 0 90 190" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <clipPath id="wClip">
+            <path d="M16 38 L16 162 Q16 172 26 172 H64 Q74 172 74 162 L74 38 Z"/>
+          </clipPath>
+        </defs>
+        <!-- cap -->
+        <rect x="28" y="2" width="34" height="17" rx="5" fill="#e5e5e3" stroke="#d0d0cd" stroke-width="1"/>
+        <!-- body -->
+        <path d="M16 38 Q14 32 18 27 L26 19 H64 L72 27 Q76 32 74 38 L74 162 Q74 172 64 172 H26 Q16 172 16 162 Z" fill="white" stroke="#d0d0cd" stroke-width="1.5"/>
+        <!-- water fill -->
+        <rect id="waterFill" x="16" y="172" width="58" height="0" clip-path="url(#wClip)" opacity="0.6"/>
+        <!-- LED ring -->
+        <circle id="ledRingEl" cx="45" cy="148" r="11" fill="none" stroke="#d0d0cd" stroke-width="1.5" opacity="0.5"/>
+        <!-- measurement lines -->
+        <line x1="16" y1="90" x2="22" y2="90" stroke="#d0d0cd" stroke-width="1"/>
+        <line x1="16" y1="115" x2="22" y2="115" stroke="#d0d0cd" stroke-width="1"/>
+        <line x1="16" y1="140" x2="22" y2="140" stroke="#d0d0cd" stroke-width="1"/>
+        <!-- base -->
+        <rect x="28" y="170" width="34" height="5" rx="2" fill="#d0d0cd"/>
+        <!-- BT icon dots -->
+        <circle cx="40" cy="178" r="1.5" fill="#c0c0bc"/>
+        <circle cx="45" cy="178" r="1.5" fill="#c0c0bc"/>
+        <circle cx="50" cy="178" r="1.5" fill="#c0c0bc"/>
+      </svg>
+    </div>
+    <div class="intake-label" id="intakeDisplay">960 mL</div>
+    <div class="intake-sub">of <span id="goalDisplay">2,500</span> mL daily goal</div>
+  </div>
+
+  <div class="progress-row">
+    <div class="progress-bar">
+      <div class="progress-fill" id="progressFill" style="width:38%"></div>
+    </div>
+    <div class="progress-pct" id="progressPct">38%</div>
+  </div>
+
+  <button class="drink-btn" id="drinkBtn" onclick="logDrink()">+ Log 250 mL sip</button>
+
+  <div class="cards">
+    <div class="card">
+      <div class="card-label">Remaining</div>
+      <div class="card-value" id="remainingDisplay">1,540 <span class="card-unit">mL</span></div>
+    </div>
+    <div class="card">
+      <div class="card-label">Streak</div>
+      <div class="card-value">6 <span class="card-unit">days</span></div>
+    </div>
+    <div class="card">
+      <div class="card-label">Temp</div>
+      <div class="card-value">7 <span class="card-unit">°C</span></div>
+    </div>
+    <div class="card">
+      <div class="card-label">Next LED</div>
+      <div class="card-value" id="nextReminder">14 <span class="card-unit">min</span></div>
+    </div>
+  </div>
+
+  <div class="led-section">
+    <div class="section-title">LED reminder color</div>
+    <div class="led-colors" id="ledColors"></div>
+    <div class="interval-row">
+      <label>Interval</label>
+      <input type="range" min="1" max="8" value="4" step="1" id="intervalSlider" oninput="updateInterval(this.value)"/>
+      <span class="interval-val" id="intervalLabel">60 min</span>
+    </div>
+    <div id="reminderBadge"></div>
+  </div>
+
+  <div class="log-section">
+    <div class="section-title">Today's log</div>
+    <div class="log-list" id="logList"></div>
+  </div>
+
+  <div class="profile-section">
+    <div class="section-title">My profile</div>
+    <div class="profile-grid">
+      <div class="profile-item">
+        <div class="profile-label">Activity</div>
+        <select class="profile-select" onchange="updateGoal()">
+          <option>Sedentary</option>
+          <option selected>Active</option>
+          <option>Athlete</option>
+        </select>
+      </div>
+      <div class="profile-item">
+        <div class="profile-label">Reminder mode</div>
+        <select class="profile-select">
+          <option>Light only</option>
+          <option>Light + sound</option>
+          <option>Silent</option>
+        </select>
+      </div>
+      <div class="profile-item">
+        <div class="profile-label">Body weight</div>
+        <select class="profile-select" onchange="updateGoal()">
+          <option>50–60 kg</option>
+          <option>60–70 kg</option>
+          <option selected>70–80 kg</option>
+          <option>80–90 kg</option>
+          <option>90+ kg</option>
+        </select>
+      </div>
+      <div class="profile-item">
+        <div class="profile-label">Climate</div>
+        <select class="profile-select" onchange="updateGoal()">
+          <option>Cool</option>
+          <option selected>Temperate</option>
+          <option>Hot / humid</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const palette = [
+  { color: '#1D9E75', label: 'teal' },
+  { color: '#378ADD', label: 'blue' },
+  { color: '#EF9F27', label: 'amber' },
+  { color: '#D4537E', label: 'pink' },
+  { color: '#E24B4A', label: 'red' },
+  { color: '#7F77DD', label: 'purple' },
+];
+const intervals = [15,30,45,60,90,120,180,360];
+const intervalLabels = ['15 min','30 min','45 min','60 min','90 min','2 hr','3 hr','6 hr'];
+
+let currentColor = palette[0];
+let currentIntake = 960;
+let goal = 2500;
+let intervalIdx = 3;
+let logs = [
+  { time: '7:15', amount: 250, running: 250 },
+  { time: '8:40', amount: 250, running: 500 },
+  { time: '9:55', amount: 250, running: 750 },
+  { time: '11:10', amount: 210, running: 960 },
+];
+
+function renderColors() {
+  const c = document.getElementById('ledColors');
+  c.innerHTML = '';
+  palette.forEach(p => {
+    const btn = document.createElement('button');
+    btn.className = 'led-color-btn' + (p === currentColor ? ' active' : '');
+    btn.style.background = p.color;
+    btn.title = p.label;
+    btn.onclick = () => { currentColor = p; renderColors(); applyColor(); flashLED(); };
+    c.appendChild(btn);
+  });
+}
+
+function applyColor() {
+  document.getElementById('progressFill').style.background = currentColor.color;
+  document.getElementById('drinkBtn').style.background = currentColor.color;
+  document.getElementById('ledRingEl').style.stroke = currentColor.color;
+  document.getElementById('ledRingEl').style.opacity = '0.8';
+  document.getElementById('waterFill').style.fill = currentColor.color;
+  updateBadge();
+}
+
+function flashLED() {
+  const g = document.getElementById('glowRing');
+  g.style.background = currentColor.color;
+  g.classList.add('active');
+  setTimeout(() => g.classList.remove('active'), 2200);
+}
+
+function updateIntakeDisplay() {
+  const pct = Math.min(100, Math.round((currentIntake / goal) * 100));
+  const rem = Math.max(0, goal - currentIntake);
+  document.getElementById('intakeDisplay').textContent = currentIntake.toLocaleString() + ' mL';
+  document.getElementById('remainingDisplay').innerHTML = rem.toLocaleString() + ' <span class="card-unit">mL</span>';
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressPct').textContent = pct + '%';
+  const maxH = 134, h = Math.round((currentIntake / goal) * maxH);
+  const wf = document.getElementById('waterFill');
+  wf.setAttribute('y', 172 - h);
+  wf.setAttribute('height', h);
+}
+
+function renderLog() {
+  const list = document.getElementById('logList');
+  list.innerHTML = '';
+  [...logs].reverse().forEach(e => {
+    const item = document.createElement('div');
+    item.className = 'log-item';
+    item.innerHTML = `<div class="log-dot" style="background:${currentColor.color}"></div>
+      <span class="log-time">${e.time}</span>
+      <span class="log-amount">+${e.amount} mL</span>
+      <span class="log-total">${e.running.toLocaleString()} mL total</span>`;
+    list.appendChild(item);
+  });
+}
+
+function logDrink() {
+  currentIntake = Math.min(goal, currentIntake + 250);
+  const now = new Date();
+  const t = now.getHours() + ':' + String(now.getMinutes()).padStart(2,'0');
+  logs.push({ time: t, amount: 250, running: currentIntake });
+  flashLED();
+  updateIntakeDisplay();
+  renderLog();
+  updateBadge();
+}
+
+function updateInterval(val) {
+  intervalIdx = parseInt(val) - 1;
+  document.getElementById('intervalLabel').textContent = intervalLabels[intervalIdx];
+  document.getElementById('nextReminder').innerHTML = intervals[intervalIdx] + ' <span class="card-unit">min</span>';
+  updateBadge();
+}
+
+function updateBadge() {
+  document.getElementById('reminderBadge').innerHTML =
+    `<span class="reminder-badge" style="background:${currentColor.color}18; color:${currentColor.color}; border:1px solid ${currentColor.color}40">
+      ● LED glows every ${intervalLabels[intervalIdx]} · ${currentColor.label}
+    </span>`;
+}
+
+function updateGoal() {
+  const selects = document.querySelectorAll('.profile-select');
+  let base = 2000;
+  if (selects[0].value === 'Active') base = 2500;
+  if (selects[0].value === 'Athlete') base = 3200;
+  if (selects[2].value === '80–90 kg') base += 200;
+  if (selects[2].value === '90+ kg') base += 400;
+  if (selects[3].value === 'Hot / humid') base += 500;
+  goal = base;
+  document.getElementById('goalDisplay').textContent = goal.toLocaleString();
+  updateIntakeDisplay();
+}
+
+renderColors();
+applyColor();
+updateIntakeDisplay();
+renderLog();
+updateBadge();
+setTimeout(flashLED, 600);
+</script>
+</body>
+</html>
